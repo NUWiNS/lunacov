@@ -210,22 +210,36 @@ def fig_regolith():
 
 
 def fig_specular():
+    """(a) rho_s vs frequency at a 5 deg grazing angle (a link about 370 m from a
+    30 m mast); (b) rho_s vs link distance at Ka-band (27 GHz) for the 30 m / 2 m
+    geometry, where sin(theta_g) = (h_t + h_r) / r2. Ament factor, as in the planner."""
     from lunarcomms import bands
     from lunarcomms.propagation import roughness
+    cols = ((0.5, "#86b6ef"), (1.0, "#3987e5"), (2.0, "#1c5cab"), (5.0, "#0d366b"))
+    fig, (a, b) = plt.subplots(2, 1, constrained_layout=True)
     freqs = np.logspace(np.log10(0.3e9), np.log10(200e9), 400)
     theta = np.deg2rad(5.0)
-    fig, ax = plt.subplots(constrained_layout=True)
-    for s_cm, c in ((0.5, "#86b6ef"), (1.0, "#3987e5"), (2.0, "#1c5cab"), (5.0, "#0d366b")):
-        ax.semilogx(freqs / 1e9, roughness.specular_factor(s_cm / 100.0, freqs, theta),
-                    color=c, label=f"{s_cm:g} cm")
-    for b in ("UHF", "S", "Ka", "D"):
-        fb = bands.freq_hz(b) / 1e9
-        ax.axvline(fb, color=MUTED, ls=":", lw=0.8)
-        ax.text(fb, 1.03, b, ha="center", va="bottom")
-    ax.set_xlabel("Frequency (GHz)"); ax.set_ylabel(r"Coherent reflection $\rho_s$")
-    ax.set_ylim(0, 1.12)
-    ax.legend(title=r"RMS height $\sigma_h$", loc="lower left")
-    save(fig, "specularCp_Site01_final_adj_5mpp_surf.png", COL, 2.6)
+    for s_cm, c in cols:
+        a.semilogx(freqs / 1e9, roughness.specular_factor(s_cm / 100.0, freqs, theta),
+                   color=c, label=f"{s_cm:g} cm")
+    for bd in ("UHF", "S", "Ka", "D"):
+        fb = bands.freq_hz(bd) / 1e9
+        a.axvline(fb, color=MUTED, ls=":", lw=0.8)
+        a.text(fb, 1.03, bd, ha="center", va="bottom",
+               bbox=dict(fc="white", ec="none", pad=0.5))
+    a.set_xlabel("Frequency (GHz)"); a.set_ylabel(r"$\rho_s$")
+    a.set_ylim(0, 1.12)
+    a.legend(title=r"RMS height $\sigma_h$", loc="lower left")
+    a.text(0.98, 0.55, r"(a) $\theta_g=5^\circ$", transform=a.transAxes, ha="right")
+    d = np.logspace(np.log10(30.0), np.log10(10e3), 400)
+    th = np.arctan2(30.0 + 2.0, d)
+    for s_cm, c in cols:
+        b.semilogx(d / 1e3, roughness.specular_factor(s_cm / 100.0, bands.freq_hz("Ka"), th),
+                   color=c)
+    b.set_xlabel("Distance from the mast (km)"); b.set_ylabel(r"$\rho_s$")
+    b.set_ylim(0, 1.05)
+    b.text(0.03, 0.92, "(b) Ka-band,\n30 m / 2 m", transform=b.transAxes, ha="left", va="top")
+    save(fig, "specularCp_Site01_final_adj_5mpp_surf.png", COL, 4.2)
 
 
 def fig_traverse():
