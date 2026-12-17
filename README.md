@@ -1,4 +1,18 @@
-# lunar-comms-survey — S1 Surface RF Propagation & Coverage
+# LunaCov and LunaTwin: lunar surface propagation and coverage
+
+This repository holds the code of *Lunar Surface 5G Networks: Terrain- and
+Regolith-Aware Propagation and Coverage* (IEEE Aerospace Conference 2027):
+**LunaCov**, the analytic coverage planner (`lunarcomms/geometry`,
+`lunarcomms/propagation`, `lunarcomms/regolith`), **LunaTwin**, the ray-traced
+terrain model built on Sionna RT (`lunarcomms/twin`), the TDL channel export
+(`lunarcomms/export`), the tests, and the scripts that produce every number and
+figure of the paper (`analysis/`, `matlab/`). Release `v1.1.0-aero2027` is the
+camera-ready version; `v1.0.0-aero2027` is the version reviewed.
+
+The sections below describe the original S1 pipeline from which the planner grew;
+the numbers quoted there predate the paper and are superseded by it.
+
+## Original S1 pipeline (lunar-comms-survey)
 
 A validated, open-source Python pipeline for predicting radio coverage on
 the lunar surface, combining LOLA/PGDA-78 terrain diffraction with
