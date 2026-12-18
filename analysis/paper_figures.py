@@ -104,7 +104,7 @@ def fig_sites():
         ax.tick_params(pad=-2)
         fig.text(0.5 * k + 0.23, 0.95, f"({'ab'[k]}) {name}", ha="center", va="top")
         ax.view_init(elev=38, azim=-60); ax.set_box_aspect((1, 1, 0.4), zoom=0.92)
-    save(fig, "sites_3d.png", FULL, 3.0)
+    save(fig, "sites_3d.png", FULL, 2.7)
 
 
 def fig_validation():
@@ -172,7 +172,7 @@ def fig_validation():
     d.set_xlabel("Frequency (GHz)"); d.set_ylabel(r"$\tan\delta$")
     d.set_ylim(4.0e-4, 4.0e-2)
     d.set_title("(d) Loss tangent"); d.legend(loc="lower right", **leg)
-    save(fig, "validation_baselines.png", FULL, 5.4)
+    save(fig, "validation_baselines.png", FULL, 4.45)
 
 
 def fig_regolith():
@@ -229,17 +229,17 @@ def fig_specular():
                bbox=dict(fc="white", ec="none", pad=0.5))
     a.set_xlabel("Frequency (GHz)"); a.set_ylabel(r"$\rho_s$")
     a.set_ylim(0, 1.12)
-    a.legend(title=r"RMS height $\sigma_h$", loc="lower left")
-    a.text(0.98, 0.55, r"(a) $\theta_g=5^\circ$", transform=a.transAxes, ha="right")
+    a.text(0.03, 0.30, r"(a) $\theta_g=5^\circ$", transform=a.transAxes, ha="left")
     d = np.logspace(np.log10(30.0), np.log10(10e3), 400)
     th = np.arctan2(30.0 + 2.0, d)
     for s_cm, c in cols:
         b.semilogx(d / 1e3, roughness.specular_factor(s_cm / 100.0, bands.freq_hz("Ka"), th),
-                   color=c)
+                   color=c, label=f"{s_cm:g} cm")
+    b.legend(title=r"$\sigma_h$", loc="lower right")
     b.set_xlabel("Distance from the mast (km)"); b.set_ylabel(r"$\rho_s$")
     b.set_ylim(0, 1.05)
     b.text(0.03, 0.92, "(b) Ka-band,\n30 m / 2 m", transform=b.transAxes, ha="left", va="top")
-    save(fig, "specularCp_Site01_final_adj_5mpp_surf.png", COL, 4.2)
+    save(fig, "specularCp_Site01_final_adj_5mpp_surf.png", COL, 3.7)
 
 
 def fig_traverse():
@@ -257,7 +257,7 @@ def fig_traverse():
     axes[2].set_xlabel("Time (s)")
     for ax, lab in zip(axes, "abc"):
         ax.text(0.02, 0.05, f"({lab})", transform=ax.transAxes, va="bottom")
-    save(fig, "site04_traj_S_trace.png", COL, 4.2)
+    save(fig, "site04_traj_S_trace.png", COL, 3.7)
 
 
 def fig_bler():
@@ -322,7 +322,7 @@ def fig_its():
     a2.set_ylabel("RMS error (dB)"); a2.set_title("(b) RMS error by region"); a2.set_ylim(0, 70)
     a2.grid(axis="x", visible=False)
     a2.legend(loc="upper right", handlelength=1.0, borderaxespad=0.1)
-    save(fig, "its_validation.png", FULL, 3.4)
+    save(fig, "its_validation.png", FULL, 2.85)
 
 
 def fig_twin():
