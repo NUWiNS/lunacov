@@ -1,11 +1,13 @@
 """
-LCHEM export: turn LunaCov link channels into LCHEM MT-012 PDP frames.
+xCHEM (formerly LCHEM) export: turn LunaCov link channels into MT-012 PDP frames.
 
-LCHEM is an open-source RFNoC hardware-in-the-loop channel emulator on a USRP
-X410 (245.76 MS/s, 4.069 ns sample). It ingests Channel Impulse Responses over
-a ZeroMQ MT-012 message, not a CSV: each frame is a list of PDPs, one per link,
-``(src_node, dst_node, delays_10ns, coeffs)`` with delays in 10 ns ticks and
-Q1.15 complex/real coefficients. See the LCHEM user guide, sec. 3-4.
+xCHEM is an RFNoC hardware-in-the-loop channel emulator on a single USRP X4xx
+(245.76 MS/s, 4.069 ns sample); see Saeizadeh et al., arXiv:2610.38868. It
+ingests Channel Impulse Responses over a ZeroMQ MT-012 message, not a CSV: each
+frame is a list of PDPs, one per link, ``(src_node, dst_node, delays, coeffs)``
+with Q1.15 complex/real coefficients. MT-012 carries native sample indices, so
+every tap delay is rounded here to the nearest 4.069 ns sample
+(``delays_samples``); the physical delays are kept in ``delays_s``.
 
 Two hardware variants:
   * complex-16 (NOC 0x5F1A0004): <=16 complex taps, tau_max ~16.67 us
@@ -29,9 +31,11 @@ import numpy as np
 
 from .taps import LinkTaps, to_colosseum_taps
 
-#: MT-012 wire delay tick (the guide expresses delays in 10 ns ticks even
-#: though the FPGA places taps on the finer 4.069 ns sample grid).
-LCHEM_TICK_S = 10e-9
+#: xCHEM sample rate and delay grid: MT-012 delays are native sample indices.
+XCHEM_FS_HZ = 245.76e6
+XCHEM_SAMPLE_S = 1.0 / XCHEM_FS_HZ          # 4.069 ns
+#: Backward-compatible alias (the old guide's 10 ns tick is no longer used).
+LCHEM_TICK_S = XCHEM_SAMPLE_S
 
 #: Variant limits (max non-zero taps, max delay span).
 LCHEM_VARIANTS = {
@@ -68,7 +72,9 @@ def to_lchem_pdp(
 
     Returns a dict with the MT-012 payload fields plus the analog-scale split:
       src_node, dst_node : LCHEM node ids.
-      delays_10ns        : list[int], excess delays in 10 ns ticks (tap 0 = 0).
+      delays_samples     : list[int], excess delays in 4.069 ns samples
+                           (nearest sample; tap 0 = 0).
+      delays_s           : list[float], the same delays in seconds.
       coeffs             : list[complex] (or list[float] for real32), Q1.15,
                            |coeff| < 1, peak scaled to ``headroom``.
       shiftright_bits    : int in [0, 12], coarse attenuation (6.02 dB/bit).
@@ -84,12 +90,12 @@ def to_lchem_pdp(
     v = LCHEM_VARIANTS[mode]
 
     delays_s, gains = to_colosseum_taps(
-        link, n_taps=v["max_taps"], tap_resolution_s=LCHEM_TICK_S,
+        link, n_taps=v["max_taps"], tap_resolution_s=XCHEM_SAMPLE_S,
         max_delay_s=v["max_delay_s"])
     if len(delays_s) == 0:                      # unreachable link: single null tap
         delays_s, gains = np.array([0.0]), np.array([0.0 + 0.0j])
 
-    delays_10ns = [int(round(d / LCHEM_TICK_S)) for d in delays_s]
+    delays_samples = [int(round(d / XCHEM_SAMPLE_S)) for d in delays_s]
 
     if v["complex"]:
         c = np.asarray(gains, dtype=complex)
@@ -114,7 +120,8 @@ def to_lchem_pdp(
               else [float(np.real(x)) for x in c])
     return {
         "src_node": int(src_node), "dst_node": int(dst_node),
-        "delays_10ns": delays_10ns, "coeffs": coeffs,
+        "delays_samples": delays_samples,
+        "delays_s": [float(d) for d in delays_s], "coeffs": coeffs,
         "shiftright_bits": shift_bits, "rf_residual_db": float(rf_residual_db),
         "norm_gain_db": float(norm_gain_db),
         "fspl_direct_db": float(link.fspl_direct_db),
@@ -140,9 +147,9 @@ def trajectory_to_lchem(
 
 
 def pdps_to_mt012_tuples(pdps: list[dict]) -> list[tuple]:
-    """Pack PDP dicts into the ``(src, dst, delays_10ns, coeffs)`` tuples that
-    the LCHEM host ``mt_encoders.encode_mt012`` expects (guide sec. 4.2)."""
-    return [(p["src_node"], p["dst_node"], p["delays_10ns"], p["coeffs"])
+    """Pack PDP dicts into the ``(src, dst, delays_samples, coeffs)`` tuples
+    for the xCHEM host ``mt_encoders.encode_mt012`` (delays as sample indices)."""
+    return [(p["src_node"], p["dst_node"], p["delays_samples"], p["coeffs"])
             for p in pdps]
 
 
@@ -191,7 +198,7 @@ def save_lchem_json(frames: list[list[dict]], path: str) -> None:
 
 
 __all__ = [
-    "LCHEM_TICK_S", "LCHEM_VARIANTS", "GNB", "UE1", "UE2", "UE3",
+    "XCHEM_FS_HZ", "XCHEM_SAMPLE_S", "LCHEM_TICK_S", "LCHEM_VARIANTS", "GNB", "UE1", "UE2", "UE3",
     "to_lchem_pdp", "trajectory_to_lchem", "pdps_to_mt012_tuples",
     "stream_lchem", "save_lchem_json",
 ]

@@ -17,7 +17,7 @@ srv = [f["rf_residual_db"] for f, a in zip(fr, att) if a <= lim]
 uns = [f["rf_residual_db"] for f, a in zip(fr, att) if a > lim]
 nt = [len(f["coeffs"]) for f in fr]
 print(f"links {len(fr)}; taps {min(nt)}-{max(nt)}; one/two taps {nt.count(1)}/{nt.count(2)}; "
-      f"max excess delay {max(max(f['delays_10ns']) for f in fr)} ticks; "
+      f"max excess delay {max(max(f['delays_samples']) for f in fr)} samples; "
       f"shiftright {sorted({f['shiftright_bits'] for f in fr})}")
 print(f"sens {sens} dBm (loss limit {lim:.1f} dB): served {len(srv)} residual {min(srv):.1f} to {max(srv):.1f} dB; "
       f"unserved {len(uns)} residual {min(uns):.1f} to {max(uns):.1f} dB")

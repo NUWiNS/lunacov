@@ -6,8 +6,9 @@ Regolith-Aware Propagation and Coverage* (IEEE Aerospace Conference 2027):
 `lunarcomms/propagation`, `lunarcomms/regolith`), **LunaTwin**, the ray-traced
 terrain model built on Sionna RT (`lunarcomms/twin`), the TDL channel export
 (`lunarcomms/export`), the tests, and the scripts that produce every number and
-figure of the paper (`analysis/`, `matlab/`). Release `v1.1.0-aero2027` is the
-camera-ready version; `v1.0.0-aero2027` is the version reviewed.
+figure of the paper (`analysis/`, `matlab/`). Release `v1.1.1-aero2027` is the
+camera-ready version (it supersedes `v1.1.0-aero2027`: the xCHEM export now writes
+tap delays as 4.069 ns sample indices); `v1.0.0-aero2027` is the version reviewed.
 
 The sections below describe the original S1 pipeline from which the planner grew;
 the numbers quoted there predate the paper and are superseded by it.

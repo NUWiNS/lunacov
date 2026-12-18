@@ -53,7 +53,7 @@ def main():
         lk = tw.link_taps(gnb, ue, f, max_depth=3, diffraction=True)
         pdp = lchem.to_lchem_pdp(lk, lchem.GNB, lchem.UE1, mode="complex16")
         print(f"  Sionna RT: {lk.meta.get('n_paths')} paths -> "
-              f"{len(pdp['coeffs'])} LCHEM taps, delays_10ns={pdp['delays_10ns']}, "
+              f"{len(pdp['coeffs'])} LCHEM taps, delays_samples={pdp['delays_samples']}, "
               f"shiftright={pdp['shiftright_bits']}b")
         print("  -> feeds the same MT-012 slot as LunaCov (A/B on one emulator)")
     except (ImportError, ModuleNotFoundError):

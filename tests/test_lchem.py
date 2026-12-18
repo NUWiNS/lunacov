@@ -4,7 +4,7 @@ Tests for lunarcomms.export.lchem -- LCHEM MT-012 PDP export.
 Anchored to the LCHEM user guide (USRP X410 RFNoC emulator):
   * complex-16 variant: <=16 complex taps, tau_max ~16.67 us; real-32: <=32
     real taps, tau_max ~8.33 us.
-  * Delays in 10 ns ticks; Q1.15 complex/real coefficients (|c| < 1).
+  * Delays as nearest 4.069 ns sample indices (MT-012); Q1.15 complex/real coefficients (|c| < 1).
   * MT-011 shiftright: 0-12 bits coarse attenuation, 6.02 dB/bit.
   * Node ids 0=gNB, 2/4/6=UE1..3.
 """
@@ -14,7 +14,7 @@ import pytest
 
 from lunarcomms.export import lchem, taps
 
-_TICK = 10e-9
+_TICK = 1.0 / 245.76e6   # xCHEM sample
 FLAT = np.zeros((201, 201))
 
 
@@ -32,16 +32,16 @@ class TestComplex16:
     def test_tap_and_delay_limits(self):
         p = lchem.to_lchem_pdp(_los(), mode="complex16")
         assert len(p["coeffs"]) <= 16
-        assert len(p["delays_10ns"]) == len(p["coeffs"])
+        assert len(p["delays_samples"]) == len(p["coeffs"])
         max_ticks = int(round(16.67e-6 / _TICK))
-        assert all(0 <= d <= max_ticks for d in p["delays_10ns"])
+        assert all(0 <= d <= max_ticks for d in p["delays_samples"])
 
     def test_delays_are_integer_ticks(self):
         p = lchem.to_lchem_pdp(_nlos(), mode="complex16")
-        assert all(isinstance(d, int) for d in p["delays_10ns"])
-        # NLOS delay tick == round(excess delay / 10 ns)
+        assert all(isinstance(d, int) for d in p["delays_samples"])
+        # NLOS delay index == round(excess delay / 4.069 ns)
         lk = _nlos()
-        assert p["delays_10ns"][0] == int(round(lk.delays_s[0] / _TICK))
+        assert p["delays_samples"][0] == int(round(lk.delays_s[0] / _TICK))
 
     def test_q115_range_and_quantization(self):
         p = lchem.to_lchem_pdp(_nlos(), mode="complex16")
@@ -76,7 +76,7 @@ class TestReal32:
         assert len(p["coeffs"]) <= 32
         assert all(isinstance(c, float) for c in p["coeffs"])
         max_ticks = int(round(8.33e-6 / _TICK))
-        assert all(0 <= d <= max_ticks for d in p["delays_10ns"])
+        assert all(0 <= d <= max_ticks for d in p["delays_samples"])
 
 
 class TestTrajectoryAndPack:
@@ -90,7 +90,7 @@ class TestTrajectoryAndPack:
         p = lchem.to_lchem_pdp(_los())
         tup = lchem.pdps_to_mt012_tuples([p])[0]
         assert tup[0] == lchem.GNB and tup[1] == lchem.UE1
-        assert tup[2] == p["delays_10ns"] and tup[3] == p["coeffs"]
+        assert tup[2] == p["delays_samples"] and tup[3] == p["coeffs"]
 
     def test_default_nodes(self):
         p = lchem.to_lchem_pdp(_los())
@@ -103,7 +103,14 @@ class TestTrajectoryAndPack:
         lchem.save_lchem_json(frames, out)
         with open(out) as f:
             back = json.load(f)
-        assert back[0][0]["delays_10ns"] == frames[0][0]["delays_10ns"]
+        assert back[0][0]["delays_samples"] == frames[0][0]["delays_samples"]
+
+    def test_paper_reflections_three_samples(self):
+        # 11.9 and 10.2 ns reflections land three samples (12.21 ns) after the
+        # direct ray on the 4.069 ns grid (paper, Channel Export section).
+        for tau in (11.9e-9, 10.2e-9):
+            assert int(round(tau / lchem.XCHEM_SAMPLE_S)) == 3
+        assert 3 * lchem.XCHEM_SAMPLE_S == pytest.approx(12.207e-9, abs=1e-12)
 
     def test_invalid_mode_raises(self):
         with pytest.raises(ValueError):

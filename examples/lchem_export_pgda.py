@@ -1,8 +1,8 @@
 """
-Export a rover-trajectory scenario over a real LOLA DEM to LCHEM MT-012 frames.
+Export a rover-trajectory scenario over a real LOLA DEM to xCHEM (formerly LCHEM) MT-012 frames.
 
 Pipeline: DEM -> per-waypoint sparse taps (LunaCov) -> LCHEM complex-16 PDP
-(<=16 complex taps, 10 ns ticks, Q1.15, shiftright split) -> JSON of CIR frames
+(<=16 complex taps, 4.069 ns samples, Q1.15, shiftright split) -> JSON of CIR frames
 (feed live with lchem.stream_lchem once the X410 endpoint is up).
 
 Usage:
@@ -48,13 +48,13 @@ def main():
     lchem.save_lchem_json(frames, out)
 
     n_taps = [len(fr[0]["coeffs"]) for fr in frames]
-    max_tick = max(max(fr[0]["delays_10ns"]) for fr in frames)
+    max_tick = max(max(fr[0]["delays_samples"]) for fr in frames)
     shifts = [fr[0]["shiftright_bits"] for fr in frames]
     print(f"{name} @ {BAND} ({f/1e9:g} GHz): {len(frames)} CIR frames -> {out}")
     print(f"  taps/link: min={min(n_taps)} max={max(n_taps)} "
           f"(LCHEM complex-16 limit 16) -> {'OK' if max(n_taps) <= 16 else 'OVER'}")
-    print(f"  max delay {max_tick} ticks = {max_tick*10:.0f} ns "
-          f"(span limit 16.67 us = 1667 ticks)")
+    print(f"  max delay {max_tick} samples = {max_tick*lchem.XCHEM_SAMPLE_S*1e9:.1f} ns "
+          f"(span limit 16.67 us = 4096 samples)")
     print(f"  shiftright range {min(shifts)}-{max(shifts)} bits (0-12)")
     print("  stream live: lchem.stream_lchem(frames, host=<X410>, "
           "port=5006, period_s=waypoint_spacing/rover_speed)")
