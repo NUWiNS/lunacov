@@ -172,7 +172,7 @@ def fig_validation():
     d.set_xlabel("Frequency (GHz)"); d.set_ylabel(r"$\tan\delta$")
     d.set_ylim(4.0e-4, 4.0e-2)
     d.set_title("(d) Loss tangent"); d.legend(loc="lower right", **leg)
-    save(fig, "validation_baselines.png", FULL, 4.45)
+    save(fig, "validation_baselines.png", FULL, 4.1)
 
 
 def fig_regolith():
