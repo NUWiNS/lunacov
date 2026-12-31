@@ -287,8 +287,8 @@ def fig_amc():
     fig, ax = plt.subplots(constrained_layout=True)
     for j in range(1, per.shape[1]):
         ax.plot(per[:, 0], per[:, j], color="#b0b0b0", lw=0.9, ls="--",
-                label="Individual MCS" if j == 1 else None)
-    ax.plot(env[:, 0], env[:, 1], color=INK, lw=2, label="AMC envelope")
+                label="Single scheme" if j == 1 else None)
+    ax.plot(env[:, 0], env[:, 1], color=INK, lw=2, label="Link-adaptation envelope")
     ax.set_xlabel("SNR (dB)"); ax.set_ylabel("Throughput (Mbps)")
     ax.legend(loc="upper left")
     save(fig, "amc_throughput_curve.png", COL, 2.5)
@@ -432,23 +432,31 @@ def fig_cov4():
 
 
 def fig_hist():
-    _, _, _, maps = _margin("Site01")
-    m = maps["S"]; m = m[np.isfinite(m)]
-    srv, sh = np.median(m[m > 0]), np.median(m[m <= 0])
-    print(f"S-band margin medians: served {srv:+.1f} dB, unserved {sh:+.1f} dB, "
-          f"|m|<10 dB: {100*np.mean(np.abs(m) < 10):.1f}%")
+    """S-band margin over the Connecting Ridge tile, split into LOS area, diffraction fringe
+    (served NLOS), and unserved pixels; dashed lines mark the LOS and NLOS medians."""
+    D = np.load(f"{DATA}/figs10/Site01_margin_10km.npz")
+    m, los = D["S"][::2, ::2], D["los"][::2, ::2].astype(bool)
+    ok = np.isfinite(m); m, los = m[ok], los[ok]
+    med_los, med_nlos = np.median(m[los]), np.median(m[~los])
+    fringe = (~los) & (m > 0)
+    print(f"S-band medians: LOS {med_los:+.1f} dB, NLOS {med_nlos:+.1f} dB; LOS {100*los.mean():.1f}% "
+          f"of tile; fringe {100*fringe.sum()/(m > 0).sum():.0f}% of served; LOS served "
+          f"{100*np.mean(m[los] > 0):.1f}%")
     fig, ax = plt.subplots(constrained_layout=True)
     bins = np.arange(-200, 101, 4)
-    ax.hist(m[m <= 0], bins=bins, weights=np.full((m <= 0).sum(), 100 / m.size), color="#a3a3a3",
-            label="Unserved", zorder=2)
-    ax.hist(m[m > 0], bins=bins, weights=np.full((m > 0).sum(), 100 / m.size), color="#2a78d6",
-            label="Served", zorder=2)
+    w = 100 / m.size
+    parts = [((~los) & (m <= 0), "#a3a3a3", "Unserved"), (fringe, "#eb6834", "Diffraction fringe"),
+             (los, "#2a78d6", "LOS area")]
+    ax.hist([m[k] for k, *_ in parts], bins=bins, weights=[np.full(k.sum(), w) for k, *_ in parts],
+            color=[c for _, c, _ in parts], label=[l for *_, l in parts], stacked=True, zorder=2)
     ax.axvline(0, color=INK, lw=0.8)
-    for v in (srv, sh):
+    for v in (med_los, med_nlos):
         ax.axvline(v, color=MUTED, lw=0.8, ls="--")
         ax.text(v + 3, 0.97, f"{v:+.0f} dB".replace("-", "\u2212"), transform=ax.get_xaxis_transform(), va="top")
     ax.set_xlabel("S-band link margin (dB)"); ax.set_ylabel("Share of tile (%)")
-    ax.set_ylim(0, 1.2 * ax.get_ylim()[1]); ax.set_xlim(-160, 100); ax.legend(loc="upper left")
+    ax.set_ylim(0, 1.25 * ax.get_ylim()[1]); ax.set_xlim(-160, 100)
+    h, l = ax.get_legend_handles_labels()
+    ax.legend(h[::-1], l[::-1], loc="upper left", handlelength=1.2)
     save(fig, "margin_hist_Site01_final_adj_5mpp_surf.png", COL, 2.4)
 
 
@@ -483,7 +491,7 @@ def fig_eirp():
     for k, v in J["terrain"].items():
         col, ls = styles[k]
         ax.plot(e, v, color=col, ls=ls, lw=1.8, label=rf"Terrain, $\varepsilon'$ = {float(k):.1f}")
-    for x, t in ((23, "UE"), (53, "BTS")):
+    for x, t in ((23, "User"), (53, "gNB")):
         ax.axvline(x, color=MUTED, lw=0.7, ls=":")
         ax.text(x + 1, 0.93, t, transform=ax.get_xaxis_transform(), va="top")
     ax.set_xlim(0, 80); ax.set_ylim(0, 102)
